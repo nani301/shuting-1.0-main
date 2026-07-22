@@ -5,66 +5,103 @@
 		<link rel="shortcut icon" id="favicon" />
         <link rel="shortcut icon" href="./img/logo401.jpg">
 		<style>
-			body {
-				background: #080808;
-			}
+		html, body, div, span, applet, object, iframe, h1, h2, h3, h4, h5, h6, p, blockquote, pre, a, abbr, acronym, address, big, cite, code, del, dfn, em, img, ins, kbd, q, s, samp, small, strike, strong, sub, sup, tt, var, b, u, i, center, dl, dt, dd, ol, ul, li, fieldset, form, label, legend, table, caption, tbody, tfoot, thead, tr, th, td, article, aside, canvas, details, embed, figure, figcaption, footer, header, hgroup, menu, nav, output, ruby, section, summary, time, mark, audio, video { margin: 0; padding: 0; border: 0; font-size: 100%; font: inherit; vertical-align: baseline; }
+		article, aside, details, figcaption, figure, footer, header, hgroup, menu, nav, section { display: block; }
+		body { line-height: 1; }
+		ol, ul { list-style: none; }
+		blockquote, q { quotes: none; }
+		blockquote:before, blockquote:after, q:before, q:after { content: ''; content: none; }
+		table { border-collapse: collapse; border-spacing: 0; }
+		body {
+			background: #080808;
+			overflow: hidden;
+		}
+		#wrap {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+		}
+		#wrap-inner {
+			position: relative;
+			overflow: hidden;
+		}
+		canvas {
+			position: absolute;
+			top: 0;
+			left: 0;
+			display: block;
+		}
 
-			#wrap {
-				background: #222;
-				box-shadow: inset 0 0 0 1px #404040, 0 0 0 1px #000;
-				left: 50%;
-				opacity: 0;
-				padding: 10px;
-				position: absolute;
-				top: 50%;
-				transition: opacity 1.5s;
-			}
+		/* Login UI Overlay */
+		#login-overlay {
+			position: absolute;
+			top: 0; left: 0; right: 0; bottom: 0;
+			background: rgba(0, 0, 0, 0.85);
+			z-index: 100;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			flex-direction: column;
+			color: #fff;
+			font-family: 'Courier New', Courier, monospace;
+		}
+		#login-overlay h1 {
+			font-size: 36px;
+			margin-bottom: 20px;
+			letter-spacing: 5px;
+			text-shadow: 0 0 10px #fff;
+		}
+		#login-form {
+			display: flex;
+			flex-direction: column;
+			gap: 15px;
+			align-items: center;
+		}
+		#login-form input {
+			padding: 10px;
+			font-size: 18px;
+			background: #111;
+			color: #0ff;
+			border: 2px solid #0ff;
+			outline: none;
+			text-align: center;
+			text-transform: uppercase;
+		}
+		#login-form button {
+			padding: 10px 20px;
+			font-size: 18px;
+			background: #0ff;
+			color: #000;
+			border: none;
+			cursor: pointer;
+			font-weight: bold;
+		}
+		#login-form button:hover {
+			background: #fff;
+		}
+		#login-error {
+			color: #f00;
+			margin-top: 10px;
+			font-weight: bold;
+		}
+		
+		.joystick {
+			width: 120px;
+			height: 120px;
+			position: absolute;
+			top: calc(60% - 60px);
+		}
 
-			.loaded #wrap {
-				opacity: 1;
-			}
+		#left-joystick.joystick {
+			left: 90px;
+		}
 
-			#wrap-inner {
-				background: #000;
-				overflow: hidden;
-				position: relative;
-			}
-
-			canvas {
-				cursor: crosshair;
-				display: block;
-				left: 0;
-				position: absolute;
-				top: 0;
-			}
-
-			.joystick {
-				width: 120px;
-				height: 120px;
-				position: absolute;
-				top: calc(60% - 60px);
-			}
-
-			#left-joystick.joystick {
-				left: 90px;
-			}
-
-			#right-joystick.joystick {
-				right: 90px;
-			}
+		#right-joystick.joystick {
+			right: 90px;
+		}
 		</style>
 	</head>
 	<body>
-		<div id="left-joystick" class="joystick"></div>
-		<div id="right-joystick" class="joystick"></div>
-		<div id="wrap">
-			<div id="wrap-inner">
-				<canvas id="cbg1"></canvas>
-				<canvas id="cbg2"></canvas>
-				<canvas id="cbg3"></canvas>
-				<canvas id="cbg4"></canvas>
-				<canvas id="cmg"></canvas>
-				<canvas id="cfg"></canvas>
 			</div>
 		</div>
 		<script>var $ = {};</script>
@@ -87,7 +124,50 @@
 		<script src="js/textpop.js"></script>
 		<script src="js/levelpop.js"></script>
 		<script src="js/button.js"></script>
+		<script src="js/text.js"></script>
 		<script src="js/game.js"></script>
+		
+		<script>
+			// Login Overlay Logic
+			const loginForm = document.getElementById('login-form');
+			const usernameInput = document.getElementById('username-input');
+			const loginError = document.getElementById('login-error');
+			const loginOverlay = document.getElementById('login-overlay');
+
+			loginForm.addEventListener('submit', async (e) => {
+				e.preventDefault();
+				const username = usernameInput.value.trim();
+				if (!username) return;
+
+				try {
+					// 1. Login or Register
+					const loginRes = await fetch('/api/login', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ username })
+					});
+					const loginData = await loginRes.json();
+					if (!loginRes.ok) throw new Error(loginData.error || 'Login failed');
+
+					// 2. Load Save Data
+					const loadRes = await fetch('/api/load/' + username);
+					const loadData = await loadRes.json();
+					if (!loadRes.ok) throw new Error(loadData.error || 'Failed to load save');
+
+					// 3. Set global game state
+					$.username = username;
+					$.storage = loadData;
+
+					// 4. Hide overlay and initialize game
+					loginOverlay.style.display = 'none';
+					
+					// Initialize game after storage is ready
+					document.documentElement.className += ' loaded';
+					$.init();
+				} catch (err) {
+					loginError.textContent = err.message;
+				}
+			});
+		</script>
 	</body>
 </html>
-

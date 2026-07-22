@@ -1,0 +1,12 @@
+{
+  "name": "shuting-1.0-main",
+  "version": "1.0.0",
+  "description": "> A fast-paced, browser-based shooting game built with pure HTML, CSS, and JavaScript — no frameworks, no dependencies. Just open and play.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

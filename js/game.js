@@ -1077,14 +1077,29 @@ $.setState = function( state ) {
 			scale: 3,
 			title: 'SHOP',
 			action: function() {
+				$.mouse.down = 0;
 				$.setState( 'shop' );
 			}
 		} );
 		$.buttons.push( shopButton );
 
-		var statsButton = new $.Button( {
+		var leaderboardButton = new $.Button( {
 			x: $.cw / 2 + 1,
 			y: shopButton.ey + 25,
+			lockedWidth: 299,
+			lockedHeight: 49,
+			scale: 3,
+			title: 'LEADERBOARD',
+			action: function() {
+				$.mouse.down = 0;
+				$.setState( 'leaderboard' );
+			}
+		} );
+		$.buttons.push( leaderboardButton );
+
+		var statsButton = new $.Button( {
+			x: $.cw / 2 + 1,
+			y: leaderboardButton.ey + 25,
 			lockedWidth: 299,
 			lockedHeight: 49,
 			scale: 3,
@@ -1195,6 +1210,32 @@ $.setState = function( state ) {
 		var menuButton = new $.Button( {
 			x: $.cw / 2,
 			y: yOffset + 20,
+			lockedWidth: 299,
+			lockedHeight: 49,
+			scale: 3,
+			title: 'MENU',
+			action: function() {
+				$.mouse.down = 0;
+				$.setState( 'menu' );
+			}
+		} );
+		$.buttons.push( menuButton );
+	}
+
+	if( state == 'leaderboard' ) {
+		$.mouse.down = 0;
+		// Fetch leaderboard data
+		$.leaderboardData = [];
+		fetch('/api/leaderboard')
+			.then(res => res.json())
+			.then(data => {
+				$.leaderboardData = data;
+			})
+			.catch(err => console.error(err));
+
+		var menuButton = new $.Button( {
+			x: $.cw / 2,
+			y: $.ch - 60,
 			lockedWidth: 299,
 			lockedHeight: 49,
 			scale: 3,
@@ -1907,7 +1948,3 @@ $.loop = function() {
 /*==============================================================================
 Start Game on Load
 ==============================================================================*/
-window.addEventListener( 'load', function() {
-	document.documentElement.className += ' loaded';
-	$.init();
-});
